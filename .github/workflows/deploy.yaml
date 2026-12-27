@@ -1,0 +1,30 @@
+name: Demo CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  run-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t my-app:latest .
+
+      - name: Run container demo
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MODEL_NAME: ${{ vars.MODEL_NAME }}
+        run: |
+          docker run -d --name my-app -p 8000:8000 \
+            -e GEMINI_API_KEY \
+            -e MODEL_NAME \
+            my-app:latest
+          sleep 5
+          docker ps
+          docker logs my-app
+          docker stop my-app && docker rm my-app
