@@ -73,7 +73,7 @@ jobs:
             --format 'value(status.url)')
           echo "Service deployed to: $SERVICE_URL"
           sleep 20
-          curl -f "$SERVICE_URL"+"/docs"
+          curl -f "$SERVICE_URL/docs"
 
 
           
