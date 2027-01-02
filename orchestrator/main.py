@@ -1,4 +1,3 @@
-
 import os
 import requests
 from fastapi import FastAPI
@@ -7,7 +6,7 @@ from langgraph.graph import StateGraph, START, END
 from langchain_google_genai import ChatGoogleGenerativeAI
 from typing_extensions import TypedDict
 
-
+VECTORDB_URL = os.getenv("VECTORDB_URL","http://vectordb:8000")
 
 class GraphState(TypedDict):
     user_input: str
@@ -36,6 +35,16 @@ app =FastAPI(title="Modular  GenAI - Orchestrator")
 
 class Query(BaseModel):
     user_input: str
+
+
+@app.get("/health")
+def health() -> dict:
+    try:
+        r = requests.get(f"{VECTORDB_URL}/api/v2/heartbeat",timeout=2)
+        vectordb ="ok" if r.ok else r.status_code
+    except Exception as e:
+        vectordb = f"error: {str(e)}"
+    return {"service": "orchestrator", "vectordb": vectordb}
 
 
 @app.post("/generate")
