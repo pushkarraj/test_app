@@ -1,5 +1,29 @@
 services:
-  orchestrator:
+  streamlit:                            # simple chat UI -> calls api /chat
+    build: ./streamlit
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+    environment:
+      - API_URL=http://api:8000          # reach gateway by service name
+    networks:
+      - app-network
+
+  api:                                  # public gateway (FastAPI)
+    build: ./api
+    ports:
+      - "8000:8000"
+    depends_on:
+      - orchestrator
+      - vectordb
+    environment:
+      - ORCHESTRATOR_URL=http://orchestrator:8001   # reach neighbour by service name
+      - VECTORDB_URL=http://vectordb:8000
+    networks:
+      - app-network
+
+  orchestrator:                         # LangGraph workflow (Part 3 graph)
     build: ./orchestrator
     ports:
       - "8001:8001"
@@ -7,7 +31,31 @@ services:
       - vectordb
     environment:
       - VECTORDB_URL=http://vectordb:8000
-      - MODEL_NAME=${MODEL_NAME}
       - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - MODEL_NAME=${MODEL_NAME}            # from .env (see .env.example)
     networks:
       - app-network
+
+  vectordb:                             # Chroma (correct image name)
+    image: chromadb/chroma:latest
+    ports:
+      - "8002:8000"     # Chroma listens on 8000 in-container
+    volumes:
+      - vectordb_data:/data
+    environment:
+      - IS_PERSISTENT=TRUE
+      - ANONYMIZED_TELEMETRY=FALSE
+    networks:
+      - app-network
+
+  # monitoring (Langfuse) is intentionally left out of the runnable stack:
+  # it needs its own Postgres (+ Clickhouse & Redis in v3) plus several secrets.
+  # See notebook Part 6 for the observability layer; add a full db service when
+  # you actually want traces.
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  vectordb_data:
