@@ -58,9 +58,9 @@ jobs:
             docker push "$REGISTRY/$svc:$TAG"
           done
 
+      # GEMINI_API_KEY comes from Secret Manager (secret "GEMINI_API_KEY"), not a plain env var
       - name: Deploy orchestrator (private)
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           MODEL_NAME: ${{ secrets.MODEL_NAME }}
         run: |
           gcloud run deploy orchestrator-service \
@@ -68,8 +68,8 @@ jobs:
             --region "$REGION" \
             --no-allow-unauthenticated \
             --port 8001 \
-            --set-env-vars "GEMINI_API_KEY=${GEMINI_API_KEY},MODEL_NAME=${MODEL_NAME}" \
-            --clear-secrets
+            --set-secrets "GEMINI_API_KEY=GEMINI_API_KEY:latest" \
+            --set-env-vars "MODEL_NAME=${MODEL_NAME}"
           echo "ORCH_URL=$(gcloud run services describe orchestrator-service \
             --region "$REGION" --format 'value(status.url)')" >> "$GITHUB_ENV"
 
