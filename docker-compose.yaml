@@ -1,0 +1,13 @@
+services:
+  orchestrator:
+    build: ./orchestrator
+    ports:
+      - "8001:8001"
+    depends_on:
+      - vectordb
+    environment:
+      - VECTORDB_URL=http://vectordb:8000
+      - MODEL_NAME=${MODEL_NAME}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+    networks:
+      - app-network
