@@ -15,8 +15,7 @@ class GraphState(TypedDict):
 
 def call_llm(state: GraphState) -> GraphState:
     llm = ChatGoogleGenerativeAI(model=os.getenv("MODEL_NAME"),
-                                 google_api_key=os.getenv("GEMINI_API_KEY"),
-                                 temperature=0.2)
+                                 google_api_key=os.getenv("GEMINI_API_KEY"))
     response = llm.invoke(state["user_input"])
     return {
         "user_input": state["user_input"],
